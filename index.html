@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Учебный аудит безопасности компонентов WordPress: версии, обновления, совместимость и план действий.">
+<title>WordPress Security Audit — учебный практикум</title>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--ink:#172033;--muted:#667085;--line:#e4e8f0;--blue:#2457d6;--blue2:#eaf0ff;--green:#16794a;--amber:#946200;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+header{background:#14213d;color:#fff;padding:30px max(22px,calc((100% - 1100px)/2))}header p{color:#d6deee;max-width:760px;margin-bottom:0}
+main{max-width:1100px;margin:28px auto;padding:0 20px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.button{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#e9edf5;color:#26334d}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #91b4ff;outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;margin-bottom:18px;box-shadow:0 5px 18px #1c2a4410}
+h1{font-size:clamp(26px,4vw,38px);margin:0}h2{font-size:22px;margin:0 0 12px}h3{font-size:17px;margin:0 0 8px}
+.muted,.hint{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:block;font-size:14px;font-weight:650;margin-bottom:5px}input,select,textarea{width:100%;border:1px solid #cfd6e2;border-radius:8px;padding:10px;background:white;color:var(--ink);font:inherit}
+textarea{min-height:85px;resize:vertical}.field{min-width:0}.wide{grid-column:1/-1}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f7f8fb}
+.status{display:inline-block;padding:3px 8px;border-radius:30px;font-size:12px;font-weight:700;background:#eef1f6}
+.status.high{background:#fee4e2;color:var(--red)}.status.med{background:#fff2cc;color:var(--amber)}.status.low{background:#dcfce7;color:var(--green)}
+.notice{padding:13px 15px;background:#fff7e6;border:1px solid #f3d28b;border-radius:10px;color:#674b00}
+.hidden{display:none}.stat{font-size:26px;font-weight:750}.statbox{background:#f7f9fd;border:1px solid var(--line);border-radius:10px;padding:13px}
+footer{max-width:1100px;margin:0 auto;padding:0 20px 35px;color:var(--muted);font-size:13px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:16px}table{display:block;overflow-x:auto}}
+</style>
+</head>
+<body>
+<header><h1>Аудит безопасности WordPress</h1><p>Учебный инструмент для инвентаризации ядра, темы и плагинов, оценки доступных обновлений и подготовки безопасного плана действий. Данные вводятся вручную из панели администратора WordPress.</p></header>
+<main>
+<div class="notice"><strong>Правило безопасности:</strong> работайте только на учебном или локальном сайте. Эта страница не подключается к WordPress и не выполняет обновления. Не вводите пароли, токены и персональные данные. Обновлять компоненты можно только с разрешения преподавателя.</div>
+<div class="tabs" style="margin-top:18px"><button data-tab="entry">Инвентаризация</button><button class="secondary" data-tab="results">Результаты</button><button class="secondary" data-tab="guide">Алгоритм проверки</button></div>
+<section id="entry" class="panel">
+<h2>1. Добавить компонент</h2>
+<div class="grid">
+<div class="field"><label for="kind">Тип компонента</label><select id="kind"><option>Ядро WordPress</option><option>Активная тема</option><option>Плагин</option><option>Библиотека / окружение</option></select></div>
+<div class="field"><label for="name">Название компонента</label><input id="name" placeholder="Например, WordPress Core"></div>
+<div class="field"><label for="current">Текущая версия</label><input id="current" placeholder="Например, 6.x.x"></div>
+<div class="field"><label for="available">Доступная версия / обновление</label><input id="available" placeholder="Версия или «не обнаружено»"></div>
+<div class="field"><label for="support">Статус поддержки</label><select id="support"><option>Не проверено</option><option>Поддерживается</option><option>Поддержка прекращена</option><option>Нет данных</option></select></div>
+<div class="field"><label for="compat">Совместимость проверена</label><select id="compat"><option>Не проверено</option><option>Да — по документации разработчика</option><option>Есть ограничения / конфликт</option><option>Нет данных</option></select></div>
+<div class="field"><label for="risk">Приоритет / риск</label><select id="risk"><option value="Средний">Средний</option><option value="Высокий">Высокий</option><option value="Низкий">Низкий</option></select></div>
+<div class="field"><label for="action">Рекомендуемое действие</label><select id="action"><option>Проверить релиз и совместимость</option><option>Запланировать обновление после разрешения</option><option>Сделать резервную копию и согласовать обновление</option><option>Удалить ненужный компонент после согласования</option><option>Оставить без изменений и наблюдать</option></select></div>
+<div class="field wide"><label for="reason">Причина приоритета / заметки</label><textarea id="reason" placeholder="Укажите данные из панели WordPress и официального описания релиза. Не делайте предположений."></textarea></div>
+</div>
+<div class="actions"><button id="add">Добавить в таблицу</button><button class="secondary" id="clearForm">Очистить форму</button></div>
+<p id="message" class="hint" aria-live="polite"></p>
+</section>
+<section id="results" class="panel hidden">
+<h2>2. Таблица аудита</h2>
+<div class="grid" style="margin-bottom:15px">
+<div class="statbox"><div class="stat" id="total">0</div><div class="muted">Компонентов внесено</div></div>
+<div class="statbox"><div class="stat" id="high">0</div><div class="muted">Высокий приоритет</div></div>
+</div>
+<div style="overflow-x:auto"><table><thead><tr><th>Компонент</th><th>Версии</th><th>Поддержка / совместимость</th><th>Приоритет</th><th>Действие и обоснование</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="6" class="muted">Пока нет записей. Добавьте компоненты на вкладке «Инвентаризация».</td></tr></tbody></table></div>
+<div class="actions"><button id="csv">Скачать CSV</button><button class="secondary" id="json">Скачать JSON</button><button class="secondary" id="reset">Удалить все записи</button></div>
+<p class="hint">Записи хранятся только в памяти текущей вкладки. Скачайте файл перед закрытием страницы.</p>
+</section>
+<section id="guide" class="panel hidden">
+<h2>3. Алгоритм безопасной проверки</h2>
+<ol>
+<li>Убедиться, что используется локальный или учебный WordPress, а не действующий сайт.</li>
+<li>В панели администратора открыть раздел «Консоль → Обновления» и записать версию ядра.</li>
+<li>В разделе «Внешний вид → Темы» определить активную тему и её версию.</li>
+<li>В разделе «Плагины → Установленные» составить список активных и неиспользуемых плагинов.</li>
+<li>Для каждого компонента сверить доступную версию, описание релиза, статус поддержки и требования PHP по официальному источнику.</li>
+<li>Оценить риск. В первую очередь изучить исправления безопасности и известные уязвимости.</li>
+<li>Проверить совместимость ядра, темы, плагинов и окружения. Подготовить резервную копию перед согласованными изменениями.</li>
+<li>Не выполнять обновление без разрешения преподавателя. После разрешённого обновления проверить главную страницу, вход в админ-панель и ключевые функции.</li>
+<li>Зафиксировать результат скриншотами без паролей, токенов и персональных данных.</li>
+</ol>
+<div class="notice">Проверка совместимости и наличие обновления должны подтверждаться реальными данными панели и официальной документацией. Пустые поля означают «не проверено», а не «ошибок нет».</div>
+</section>
+</main>
+<footer>Учебный проект по теме 3.2.68 · Инструмент для документирования аудита, а не сканер уязвимостей и не средство автоматического обновления.</footer>
+<script>
+const data=[];
+const $=id=>document.getElementById(id);
+document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('secondary',b!==btn));
+ ['entry','results','guide'].forEach(id=>$(id).classList.toggle('hidden',id!==btn.dataset.tab));
+}));
+function clearForm(){['name','current','available','reason'].forEach(id=>$(id).value='');['kind','support','compat','risk','action'].forEach(id=>$(id).selectedIndex=0);$('message').textContent='';}
+$('clearForm').addEventListener('click',clearForm);
+$('add').addEventListener('click',()=>{
+ const name=$('name').value.trim(),current=$('current').value.trim();
+ if(!name||!current){$('message').textContent='Заполните название и текущую версию компонента.';return;}
+ data.push({kind:$('kind').value,name,current,available:$('available').value.trim()||'Не проверено',support:$('support').value,compat:$('compat').value,risk:$('risk').value,action:$('action').value,reason:$('reason').value.trim()});
+ render();clearForm();$('message').textContent='Запись добавлена. Перейдите во вкладку «Результаты» для проверки таблицы.';
+});
+function render(){
+ $('total').textContent=data.length;$('high').textContent=data.filter(x=>x.risk==='Высокий').length;
+ $('rows').innerHTML='';
+ if(!data.length){$('rows').innerHTML='<tr><td colspan="6" class="muted">Записей пока нет.</td></tr>';return;}
+ data.forEach((x,i)=>{
+ const tr=document.createElement('tr');
+ const cells=[x.kind+' — '+x.name,x.current+' → '+x.available,x.support+'; '+x.compat,x.risk,x.action+(x.reason?' — '+x.reason:'')];
+ cells.forEach((v,j)=>{const td=document.createElement('td');td.textContent=v;if(j===3){const s=document.createElement('span');s.className='status '+(x.risk==='Высокий'?'high':x.risk==='Средний'?'med':'low');s.textContent=x.risk;td.textContent='';td.append(s);}tr.append(td);});
+ const td=document.createElement('td'),del=document.createElement('button');del.className='secondary';del.textContent='Удалить';del.addEventListener('click',()=>{data.splice(i,1);render();});td.append(del);tr.append(td);$('rows').append(tr);
+ });
+}
+function download(name,text,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+$('csv').addEventListener('click',()=>{if(!data.length)return alert('Сначала добавьте записи.');const cols=['kind','name','current','available','support','compat','risk','action','reason'];const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';download('wordpress-audit.csv','\ufeff'+[cols.join(';'),...data.map(x=>cols.map(k=>esc(x[k])).join(';'))].join('\r\n'),'text/csv;charset=utf-8');});
+$('json').addEventListener('click',()=>{if(!data.length)return alert('Сначала добавьте записи.');download('wordpress-audit.json',JSON.stringify(data,null,2),'application/json');});
+$('reset').addEventListener('click',()=>{if(confirm('Удалить все записи из текущей таблицы?')){data.splice(0);render();}});
+</script>
+</body></html>
